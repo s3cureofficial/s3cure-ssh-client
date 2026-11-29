@@ -432,6 +432,9 @@ sftpExtra.register({
   },
 });
 
+// ZIP über FTP entpacken: herunterladen, lokal entpacken, hochladen (app/lib/ftp-unzip.js)
+require('./lib/ftp-unzip').register({ ipcMain, getSftp, sftpError, transfers });
+
 // Geteilte Dateiansicht: lokales Dateifenster und Übertragungen dorthin (app/lib/localfs.js, app/lib/pane-transfer.js)
 require('./lib/localfs').register({ app, ipcMain, shell, platform: PLATFORM });
 require('./lib/pane-transfer').register({ ipcMain, getSftp, sftpError, transfers, ui: windows, platform: PLATFORM });

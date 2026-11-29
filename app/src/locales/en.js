@@ -358,6 +358,7 @@
     'filesExtra.packed': 'Compressed: {name}',
     'filesExtra.unpacking': 'Extracting {name}',
     'filesExtra.unpacked': 'Extracted to “{folder}”',
+    'filesExtra.unpackedSkipped': 'Extracted to “{folder}” ({count} skipped: links or unsafe paths)',
     'filesExtra.terminalBusy': 'A program like nano is open in the terminal right now. Please quit it first (nano: Ctrl+X), then try again.',
     'filesExtra.menuPreview': 'Preview',
     'filesExtra.menuUnpack': 'Extract',
@@ -382,6 +383,14 @@
     'sftpExtra.noUnzip': 'The program “unzip” is missing on the server. Install it, e.g. with:\nsudo apt install unzip',
     'sftpExtra.noTar': 'The program “tar” is missing on the server.',
     'sftpExtra.unpackFailed': 'Extracting failed:\n{error}',
+    // ---------- ZIP über FTP (lib/ftp-unzip.js, lib/zip-read.js) ----------
+    'ftpUnzip.onlyZip': 'Only ZIP files can be extracted over FTP.',
+    'ftpUnzip.empty': 'The ZIP file is empty.',
+    'zip.notZip': 'This is not a valid ZIP file.',
+    'zip.broken': 'The ZIP file is damaged or incomplete.',
+    'zip.encrypted': 'The ZIP file is password-protected. This is not supported yet.',
+    'zip.method': 'This ZIP file uses a compression method that is not supported (only “Deflate” and “no compression”).',
+    'zip.noSpace': 'There is not enough free space on this computer to extract the ZIP file.',
     // ---------- Verlauf und Lesezeichen (src/file-nav.js) ----------
     'fileNav.back': 'Back ({key})',
     'fileNav.forward': 'Forward ({key})',

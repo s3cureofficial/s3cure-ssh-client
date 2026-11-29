@@ -358,6 +358,7 @@
     'filesExtra.packed': 'Gepackt: {name}',
     'filesExtra.unpacking': 'Entpacke {name}',
     'filesExtra.unpacked': 'Entpackt nach „{folder}“',
+    'filesExtra.unpackedSkipped': 'Entpackt nach „{folder}“ ({count} übersprungen: Verknüpfungen oder unsichere Pfade)',
     'filesExtra.terminalBusy': 'Im Terminal ist gerade ein Programm wie nano geöffnet. Bitte erst beenden (nano: Strg+X), dann nochmal versuchen.',
     'filesExtra.menuPreview': 'Vorschau',
     'filesExtra.menuUnpack': 'Entpacken',
@@ -382,6 +383,14 @@
     'sftpExtra.noUnzip': 'Auf dem Server fehlt das Programm „unzip“. Installiere es z. B. mit:\nsudo apt install unzip',
     'sftpExtra.noTar': 'Auf dem Server fehlt das Programm „tar“.',
     'sftpExtra.unpackFailed': 'Entpacken fehlgeschlagen:\n{error}',
+    // ---------- ZIP über FTP (lib/ftp-unzip.js, lib/zip-read.js) ----------
+    'ftpUnzip.onlyZip': 'Über FTP können nur ZIP-Dateien entpackt werden.',
+    'ftpUnzip.empty': 'Die ZIP-Datei ist leer.',
+    'zip.notZip': 'Das ist keine gültige ZIP-Datei.',
+    'zip.broken': 'Die ZIP-Datei ist beschädigt oder unvollständig.',
+    'zip.encrypted': 'Die ZIP-Datei ist mit einem Passwort geschützt. Das wird noch nicht unterstützt.',
+    'zip.method': 'Diese ZIP-Datei ist mit einem Verfahren gepackt, das nicht unterstützt wird (nur „Deflate“ und „ohne Kompression“).',
+    'zip.noSpace': 'Auf diesem Computer ist nicht genug Speicherplatz frei, um die ZIP-Datei zu entpacken.',
     // ---------- Verlauf und Lesezeichen (src/file-nav.js) ----------
     'fileNav.back': 'Zurück ({key})',
     'fileNav.forward': 'Vor ({key})',

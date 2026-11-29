@@ -274,6 +274,7 @@ const FilesExtra = (() => {
 
   async function unpack(tab, it) {
     const dir = tab.files.path;
+    if (window.FtpUi?.isFtpTab(tab)) return unpackFtp(tab, it, dir);
     const job = Transfers.busy(t('filesExtra.unpacking', { name: it.name }), 'unzip');
     try {
       const r = await api.archiveUnpack(tab.id, joinPath(dir, it.name));
@@ -282,6 +283,20 @@ const FilesExtra = (() => {
       flash(t('filesExtra.unpacked', { folder }));
       if (tab.files.path === dir) reloadAndSelect(tab, dir, [folder]);
     } catch (err) { job.fail(err); showError(err); }
+  }
+
+  // FTP: die App lädt die ZIP herunter, entpackt sie und lädt den Inhalt hoch (lib/ftp-unzip.js).
+  // Fortschritt und Abbrechen zeigt die Übertragungsliste.
+  async function unpackFtp(tab, it, dir) {
+    try {
+      const r = await api.archiveUnpackFtp(tab.id, joinPath(dir, it.name));
+      const folder = r.folder.split('/').pop();
+      flash(r.skipped ? t('filesExtra.unpackedSkipped', { folder, count: r.skipped }) : t('filesExtra.unpacked', { folder }));
+      if (tab.files.path === dir) reloadAndSelect(tab, dir, [folder]);
+    } catch (err) {
+      if (tab.files.path === dir) loadDir(tab, dir); // evtl. halb hochgeladener Ordner
+      if (!Transfers.isCancel(err)) showError(err);
+    }
   }
 
   // ---------- Terminal hier öffnen ----------
@@ -310,8 +325,8 @@ const FilesExtra = (() => {
       extra.push([t('filesExtra.menuPreview'), () => preview(tab, one), '', 'eye']);
       if (!isImage(one.name)) extra.push([t('common.edit'), () => edit(tab, one), '', 'edit']);
     }
-    const ftp = !!window.FtpUi?.isFtpTab(tab); // FTP: keine Befehle auf dem Server (kein ZIP, kein Terminal)
-    if (!ftp && one && ARCHIVE_RE.test(one.name) && !one.isDir) extra.push([t('filesExtra.menuUnpack'), () => unpack(tab, one), '', 'unzip']);
+    const ftp = !!window.FtpUi?.isFtpTab(tab); // FTP: keine Befehle auf dem Server (kein Packen, kein Terminal; ZIP entpacken geht über die App)
+    if (one && !one.isDir && (ftp ? /\.zip$/i.test(one.name) : ARCHIVE_RE.test(one.name))) extra.push([t('filesExtra.menuUnpack'), () => unpack(tab, one), '', 'unzip']);
     if (!ftp) extra.push([t('filesExtra.menuPack'), () => pack(tab, sel), '', 'zip']);
     extra.push([t('filesExtra.menuChmod'), () => chmodDialog(tab, sel), '', 'key']);
     extra.push(null);

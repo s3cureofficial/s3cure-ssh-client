@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('myssh', {
   archiveExists: (id, file) => ipcRenderer.invoke('archive:exists', id, file),
   archivePack: (id, dir, names, archive, overwrite) => ipcRenderer.invoke('archive:pack', id, dir, names, archive, overwrite),
   archiveUnpack: (id, file) => ipcRenderer.invoke('archive:unpack', id, file),
+  archiveUnpackFtp: (id, file) => ipcRenderer.invoke('archive:unpack-ftp', id, file),
   transferCancel: jobId => ipcRenderer.send('transfer:cancel', jobId),
   onTransfer: cb => ipcRenderer.on('transfer:update', (_e, info) => cb(info)),
   // Warteschlange (app/lib/transfers.js, src/transfers.js)

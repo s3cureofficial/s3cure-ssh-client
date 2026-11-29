@@ -14,6 +14,10 @@ How to write a section (for contributors):
 
 ## [Unreleased]
 
+### New
+
+- ZIP files can now be extracted over FTP too (right-click → “Extract”), for example on a PS3. The app downloads the ZIP, extracts it on your computer and uploads the contents into a new folder next to it. If everything in the ZIP is inside one folder, that folder is placed next to the ZIP. Progress and cancelling are shown in the transfer list.
+
 ## 1.8.3 – 2026-11-24
 
 ### Fixed
