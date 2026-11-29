@@ -14,9 +14,10 @@ So wird ein Abschnitt geschrieben (für Mitwirkende):
 
 ## [Unveröffentlicht]
 
-### Neu
+## 1.8.4 – 2026-11-29
 
-- ZIP-Dateien lassen sich jetzt auch über FTP entpacken (Rechtsklick → „Entpacken“), zum Beispiel auf der PS3. Die App lädt die ZIP herunter, entpackt sie auf deinem Computer und lädt den Inhalt in einen neuen Ordner daneben hoch. Liegt in der ZIP alles in einem Ordner, kommt genau dieser Ordner neben die ZIP. Fortschritt und Abbrechen siehst du in der Übertragungsliste.
+### Neu
+- **ZIP-Dateien über FTP entpacken, zum Beispiel auf der PS3.** Rechtsklick auf die ZIP → „Entpacken“. Die App lädt die ZIP herunter, entpackt sie auf deinem Computer und lädt den Inhalt in einen neuen Ordner daneben hoch. Liegt in der ZIP alles in einem Ordner, kommt genau dieser Ordner neben die ZIP. Fortschritt und Abbrechen siehst du in der Übertragungsliste.
 
 ## 1.8.3 – 2026-11-24
 
