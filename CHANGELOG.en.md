@@ -14,6 +14,8 @@ How to write a section (for contributors):
 
 ## [Unreleased]
 
+## 1.8.5 – 2026-12-06
+
 ### Fixed
 - **.env files your user may not read no longer show up empty.** If a .env belongs to another user (for example a bot’s service user, permissions 600), “Overview → .env” showed it as a file with no entries. The app now reads and saves it with sudo when the server allows sudo without a password. The file keeps its owner and permissions, and the backup belongs to you. If that is not possible either, you get a clear message instead of an empty file.
 
