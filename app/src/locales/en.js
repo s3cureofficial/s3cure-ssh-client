@@ -2002,6 +2002,7 @@
     'env.badPath': 'Invalid file path.',
     'env.failed': 'Action failed.',
     'env.tooLarge': 'The file is too large (more than 256 KB).',
+    'env.denied': 'No permission for {file}. The signed-in user may not read or change the file, and sudo without a password is not set up on the server.',
     'env.changed': 'The file was changed on the server in the meantime. Open it again and redo your change.',
     'db.view': 'Database',
     'db.viewTitle': 'The server’s PostgreSQL – securely through the SSH connection',

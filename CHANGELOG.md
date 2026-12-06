@@ -14,6 +14,9 @@ So wird ein Abschnitt geschrieben (für Mitwirkende):
 
 ## [Unveröffentlicht]
 
+### Behoben
+- **.env-Dateien, die dein Benutzer nicht lesen darf, erscheinen nicht mehr leer.** Gehört eine .env einem anderen Benutzer (zum Beispiel dem Dienstbenutzer eines Bots, Rechte 600), zeigte „Übersicht → .env“ sie als Datei ohne Einträge an. Jetzt liest und speichert die App sie mit sudo, wenn auf dem Server sudo ohne Passwort eingerichtet ist. Besitzer und Rechte der Datei bleiben dabei, das Backup gehört dir. Geht auch das nicht, steht dort eine klare Meldung statt einer leeren Datei.
+
 ## 1.8.4 – 2026-11-29
 
 ### Neu

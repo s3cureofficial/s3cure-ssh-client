@@ -35,6 +35,59 @@ function parseFind(out) {
   return list.sort((a, b) => a.dir.localeCompare(b.dir) || a.name.localeCompare(b.name));
 }
 
+// Darf der angemeldete Benutzer die Datei selbst anfassen? Dann direkt. Sonst (typisch: .env mit Rechten 600, Besitzer ein
+// Dienstbenutzer) sudo -n, wenn es ohne Passwort geht. Sonst Abbruch mit @@denied (Exit 4) – nie „leer“ vortäuschen.
+// Danach steht in $S entweder nichts oder „sudo -n“; Befehle, die die Datei selbst anfassen, laufen mit $S davor.
+// (Umleitungen < und > macht immer die Shell des Benutzers – darum liest/schreibt $S cat / $S tee, nicht $S … < "$f".)
+const access = test => `if ${test}; then S=; elif sudo -n true 2>/dev/null; then S='sudo -n'; else echo @@denied >&2; exit 4; fi`;
+const CAN_READ = '[ -r "$f" ]';
+const CAN_EDIT = '[ -r "$f" ] && [ -w "$f" ]';
+
+// Befehl zum Lesen: Zeile 1 = Änderungszeit, Zeile 2 = Inhalt als Base64
+function readCmd(file) {
+  const f = checkPath(file);
+  return [
+    `f=${sq(f)}`,
+    `[ -f "$f" ] || { echo missing >&2; exit 2; }`,
+    access(CAN_READ),
+    `echo ${MTIME('"$f"')}`,
+    `$S sh -c 'base64 < "$1" | tr -d "\\n"' sh "$f"`,
+  ].join('; ');
+}
+
+// Befehl zum Speichern: nur wenn sich die Datei seit dem Lesen nicht geändert hat; vorher Backup (gehört dem Benutzer, 600);
+// geschrieben wird in die bestehende Datei hinein – so bleiben Rechte und Besitzer der .env erhalten
+function writeCmd(file, text, expectMtime, stampText = stamp()) {
+  const f = checkPath(file);
+  const data = Buffer.from(String(text), 'utf8');
+  if (data.length > MAX_SIZE) throw new Error(t('env.tooLarge'));
+  const backup = `${BACKUP_DIR}/${backupKey(f)}.${stampText}`;
+  return [
+    `f=${sq(f)}`,
+    `[ "${MTIME('"$f"')}" = ${sq(String(Number(expectMtime) || 0))} ] || { echo @@changed; exit 3; }`,
+    access(CAN_EDIT),
+    `mkdir -p ${BACKUP_DIR} && chmod 700 "$HOME/.s3cure" ${BACKUP_DIR}`,
+    `$S cat -- "$f" > ${backup} && chmod 600 ${backup}`,
+    `echo ${data.toString('base64')} | base64 -d > ${BACKUP_DIR}/.next`,
+    `$S tee -- "$f" < ${BACKUP_DIR}/.next > /dev/null`,
+    `echo ${MTIME('"$f"')}`,
+  ].join(' && ');
+}
+
+// Befehl zum Zurückholen: der aktuelle Stand wird vorher selbst gesichert
+function restoreCmd(file, name, stampText = stamp()) {
+  const f = checkPath(file);
+  const n = String(name || '');
+  if (!n.startsWith(backupKey(f) + '.') || n.includes('/')) throw new Error(t('env.badPath'));
+  const current = `${BACKUP_DIR}/${backupKey(f)}.${stampText}`;
+  return [
+    `f=${sq(f)}`, `b=${BACKUP_DIR}/${sq(n)}`, '[ -f "$b" ]',
+    access(CAN_EDIT),
+    `$S cat -- "$f" > ${current} && chmod 600 ${current}`,
+    `$S tee -- "$f" < "$b" > /dev/null`, `echo ${MTIME('"$f"')}`,
+  ].join(' && ');
+}
+
 // Shell-Befehl: .env-Dateien in den üblichen Ordnern suchen (ein Pfad pro Zeile; Linux und macOS/BSD)
 function findCmd() {
   const roots = '"$HOME" /opt /srv /var/www /home /root';
@@ -61,10 +114,16 @@ function register(ipcMain, sessions) {
       .map(f => ({ ...f, label: home && home !== '/' && (f.dir === home || f.dir.startsWith(home + '/')) ? '~' + f.dir.slice(home.length) : f.dir }));
   });
 
+  // Kein Zugriff: die Datei ist für diesen Benutzer nicht lesbar/schreibbar und sudo geht nicht ohne Passwort
+  const check = (r, file) => {
+    if (`${r.err}${r.out}`.includes('@@denied')) throw new Error(t('env.denied', { file }));
+    if (r.code !== 0) throw fail(r);
+  };
+
   ipcMain.handle('env:read', async (_e, tabId, file) => {
     const f = checkPath(file);
-    const r = await exec(client(tabId), `[ -f ${sq(f)} ] || { echo missing >&2; exit 2; }; echo ${MTIME(sq(f))}; base64 < ${sq(f)} | tr -d '\\n'`);
-    if (r.code !== 0) throw fail(r);
+    const r = await exec(client(tabId), readCmd(f));
+    check(r, f);
     const [mtime, b64 = ''] = r.out.split('\n');
     const buf = Buffer.from(b64.trim(), 'base64');
     if (buf.length > MAX_SIZE) throw new Error(t('env.tooLarge'));
@@ -74,23 +133,9 @@ function register(ipcMain, sessions) {
   // Speichern: nur wenn die Datei seit dem Lesen nicht geändert wurde; vorher Backup, Rechte/Besitzer behalten
   ipcMain.handle('env:write', async (_e, tabId, file, text, expectMtime) => {
     const f = checkPath(file);
-    const data = Buffer.from(String(text), 'utf8');
-    if (data.length > MAX_SIZE) throw new Error(t('env.tooLarge'));
-    const backup = `${BACKUP_DIR}/${backupKey(f)}.${stamp()}`;
-    const cmd = [
-      `f=${sq(f)}`,
-      `[ "${MTIME('"$f"')}" = ${sq(String(Number(expectMtime) || 0))} ] || { echo @@changed; exit 3; }`,
-      `mkdir -p ${BACKUP_DIR} && chmod 700 "$HOME/.s3cure" ${BACKUP_DIR}`,
-      `cp -p -- "$f" ${backup}`,
-      // erst vollständig in eine Hilfsdatei (im geschützten Backup-Ordner), dann in die bestehende Datei
-      // schreiben – so bleiben Rechte und Besitzer der .env erhalten
-      `echo ${data.toString('base64')} | base64 -d > ${BACKUP_DIR}/.next`,
-      `cat -- ${BACKUP_DIR}/.next > "$f"`,
-      `echo ${MTIME('"$f"')}`,
-    ].join(' && ');
-    const r = await exec(client(tabId), cmd);
+    const r = await exec(client(tabId), writeCmd(f, text, expectMtime));
     if (r.out.includes('@@changed')) throw new Error(t('env.changed'));
-    if (r.code !== 0) throw fail(r);
+    check(r, f);
     return { mtime: Number(r.out.trim().split('\n').pop()) || 0 };
   });
 
@@ -104,17 +149,10 @@ function register(ipcMain, sessions) {
   // Backup zurückholen: aktueller Stand wird vorher selbst gesichert
   ipcMain.handle('env:restore', async (_e, tabId, file, name) => {
     const f = checkPath(file);
-    const n = String(name || '');
-    if (!n.startsWith(backupKey(f) + '.') || n.includes('/')) throw new Error(t('env.badPath'));
-    const cmd = [
-      `f=${sq(f)}`, `b=${BACKUP_DIR}/${sq(n)}`, '[ -f "$b" ]',
-      `cp -p -- "$f" ${BACKUP_DIR}/${backupKey(f)}.${stamp()}`,
-      'cat -- "$b" > "$f"', `echo ${MTIME('"$f"')}`,
-    ].join(' && ');
-    const r = await exec(client(tabId), cmd);
-    if (r.code !== 0) throw fail(r);
+    const r = await exec(client(tabId), restoreCmd(f, name));
+    check(r, f);
     return { mtime: Number(r.out.trim()) || 0 };
   });
 }
 
-module.exports = { register, findCmd, parseFind, backupKey, stamp };
+module.exports = { register, findCmd, parseFind, backupKey, stamp, readCmd, writeCmd, restoreCmd };
